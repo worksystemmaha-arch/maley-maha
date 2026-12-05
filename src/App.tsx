@@ -52,25 +52,48 @@ const demoRows = [
 function App() {
   const [screen,setScreen] = useState('dashboard')
   const [user,setUser] = useState('المدير')
+  const [role, setRole] = useState<'manager' | 'accountant' | 'employee'>('employee')
   const [logged,setLogged] = useState(false)
   const [mobileOpen,setMobileOpen] = useState(false)
   const [query,setQuery] = useState('')
   const current = screens.find(s=>s.id===screen) || screens[0]
   const grouped = useMemo(()=>['الرئيسية','إدارة الطلاب والرسوم','المالية وشؤون الموظفين','الإعدادات'].map(g=>({g,items:screens.filter(s=>s.group===g)})),[])
-  async function login(e:React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const data = new FormData(e.currentTarget)
-    const username = String(data.get('username')||'').trim()
-    const password = String(data.get('password')||'')
-    if (!username || !password) return alert('يرجى إدخال اسم المستخدم وكلمة المرور')
-    if (!supabaseConfigured) return alert('لم يتم ربط Supabase بعد. أضف بيانات المشروع في ملف .env.local ثم أعد تشغيل الموقع.')
-    // Username login must be implemented through a secure Supabase Edge Function.
-    const { data: result, error } = await supabase!.functions.invoke('login-with-username',{body:{username,password}})
-    if(error || !result?.access_token || !result?.refresh_token) return alert('تعذر تسجيل الدخول. تأكد من إعداد خدمة الدخول باسم المستخدم.')
-    const { error: sessionError } = await supabase!.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token})
-    if(sessionError) return alert(sessionError.message)
-    setUser(username); setLogged(true)
+ async function login(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault()
+  const data = new FormData(e.currentTarget)
+  const username = String(data.get('username') || '').trim()
+  const password = String(data.get('password') || '')
+
+  if (!username || !password) {
+    return alert('يرجى إدخال اسم المستخدم وكلمة المرور')
   }
+  if (!supabaseConfigured || !supabase) {
+    return alert('لم يتم ربط Supabase بعد. تأكد من إعداد VITE_SUPABASE_URL و VITE_SUPABASE_ANON_KEY.')
+  }
+
+  const { data: account, error } = await supabase
+    .from('app_users')
+    .select('username, display_name, role, can_access')
+    .eq('username', username)
+    .maybeSingle()
+
+  if (error || !account) {
+    return alert('تعذر تسجيل الدخول. تأكد من اسم المستخدم.')
+  }
+
+  if (account.can_access === false) {
+    return alert('هذا الحساب موقوف حالياً من الوصول إلى المنظومة.')
+  }
+
+  const resolvedRole: 'manager' | 'accountant' | 'employee' =
+    account.role === 'manager' || account.role === 'accountant' || account.role === 'employee'
+      ? account.role
+      : 'employee'
+
+  setUser(account.display_name || account.username)
+  setRole(resolvedRole)
+  setLogged(true)
+}
   async function logout(){ if(supabase) await supabase.auth.signOut(); setLogged(false); setScreen('dashboard') }
   const nav = (id:string)=>{setScreen(id);setMobileOpen(false);setQuery('')}
   if(!logged) return <div className="login-page"><div className="login-card">
