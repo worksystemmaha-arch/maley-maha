@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 
-const FALLBACK_URL = 'https://kqtsepgghdhvvaywpavs.supabase.co'
+const FALLBACK_URL = 'https://misty-block-bbc9.worksystemmaha.workers.dev'
 const FALLBACK_ANON_KEY = 'sb_publishable_jtGKM8GW0tyr_hmNnEBiHA_4uPPxHml'
 
 const url = (envUrl && envUrl.trim()) || FALLBACK_URL
